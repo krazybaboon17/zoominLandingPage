@@ -137,8 +137,9 @@
     .nav-link:hover { color: var(--ink); }
 
     .theme-switch {
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
       background: transparent;
       color: var(--ink);
       border: 1px solid var(--rule);
@@ -182,11 +183,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: var(--sans);
+      font-size: 13px;
       color: var(--muted);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
       margin-bottom: 28px;
       opacity: 0;
       animation: fadeSlide 0.7s 0.05s var(--ease-out) forwards;
@@ -298,8 +297,8 @@
     }
 
     .cta-meta {
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: var(--sans);
+      font-size: 12.5px;
       color: var(--muted);
     }
 
@@ -317,10 +316,9 @@
       width: max-content;
       gap: 36px;
       animation: marquee 28s linear infinite;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      font-family: var(--serif-body);
+      font-style: italic;
+      font-size: 15px;
       color: var(--muted);
     }
 
@@ -349,16 +347,15 @@
     }
 
     .wb-label {
-      font-family: var(--mono);
-      font-size: 11px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
+      font-family: var(--serif-body);
+      font-style: italic;
+      font-size: 17px;
+      color: var(--ink);
     }
 
     .wb-hint {
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: var(--sans);
+      font-size: 12.5px;
       color: var(--muted);
     }
 
@@ -407,8 +404,8 @@
     }
 
     .specimen-source {
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: var(--sans);
+      font-size: 12px;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
@@ -439,8 +436,8 @@
     }
 
     .specimen-foot {
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: var(--sans);
+      font-size: 12.5px;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
@@ -562,9 +559,9 @@
       align-items: center;
       padding-top: 6px;
       border-top: 1px solid var(--popup-rule);
-      font-size: 10px;
+      font-size: 10.5px;
       color: var(--popup-muted);
-      font-family: var(--mono);
+      font-family: var(--sans);
     }
 
     .zi-recent-item {
@@ -647,8 +644,9 @@
     }
 
     .spec-num {
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: var(--serif-display);
+      font-style: italic;
+      font-size: 18px;
       color: var(--muted);
     }
 
@@ -667,8 +665,8 @@
     }
 
     .spec-tag {
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: var(--sans);
+      font-size: 12px;
       text-align: right;
       color: var(--muted);
     }
@@ -709,8 +707,8 @@
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 12px;
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: var(--sans);
+      font-size: 12.5px;
       color: var(--muted);
     }
 
@@ -825,7 +823,7 @@
   <main class="wrap">
     <section class="workbench" id="try">
       <div class="wb-header">
-        <span class="wb-label">Interactive Specimen — Click any underlined word</span>
+        <span class="wb-label">Try it — click any underlined word</span>
         <span class="wb-hint">Or press <span class="kbd" id="kbdDemo">⌘</span> + <span class="kbd" id="kbdShift">⇧</span> + <span class="kbd" id="kbdK">K</span> · Drag popup to move</span>
       </div>
 
@@ -886,28 +884,28 @@
           <span class="spec-num">01</span>
           <div class="spec-name">Offline <em>Dictionary</em></div>
           <p class="spec-desc">Ships with a bundled gzipped dictionary &amp; thesaurus plus automatic online Datamuse, dictionary API, and IPA pronunciation fallbacks.</p>
-          <span class="spec-tag">10 MB .GZ</span>
+          <span class="spec-tag">Offline + Online</span>
         </div>
 
         <div class="spec-row">
           <span class="spec-num">02</span>
           <div class="spec-name">Page-Aware <em>X-Ray</em></div>
           <p class="spec-desc">Reads your open Safari, Chrome, or Preview PDF document to explain how the highlighted word is actually being used in context.</p>
-          <span class="spec-tag">OSASCRIPT + PDF</span>
+          <span class="spec-tag">Safari · Chrome · PDF</span>
         </div>
 
         <div class="spec-row">
           <span class="spec-num">03</span>
           <div class="spec-name">Wiki &amp; <em>Translate</em></div>
           <p class="spec-desc">Instant 2-sentence Wikipedia summaries and 7-language translation (Spanish, French, German, Italian, Portuguese, Korean, Hindi).</p>
-          <span class="spec-tag">7 LANGUAGES</span>
+          <span class="spec-tag">7 Languages</span>
         </div>
 
         <div class="spec-row">
           <span class="spec-num">04</span>
           <div class="spec-name">Monochrome <em>Overlay</em></div>
           <p class="spec-desc">Always-on-top draggable window spawning at your cursor, with dark/light theme persistence and quick hover-recall for your last lookup.</p>
-          <span class="spec-tag">MACOS NATIVE</span>
+          <span class="spec-tag">macOS Native</span>
         </div>
       </div>
     </section>
