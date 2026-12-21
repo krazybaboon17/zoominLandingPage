@@ -255,7 +255,7 @@
 
     if (/accessib|input monitoring|shortcut|hotkey|cmd|command|nothing happens|key|doesn.?t trigger|not working|appear here|empty|can.?t add|add zoomin/.test(t)) {
       return {
-        html: `ZoomIn needs <strong>Accessibility</strong> permission to listen for <code>⌘⇧K</code> and copy highlighted text:<ol><li>Open <strong>System Settings → Privacy &amp; Security → Accessibility</strong>.</li><li>If the list is empty (or says <em>"apps will appear here"</em>), <strong>drag <code>ZoomIn.app</code> from Applications</strong> straight into the list—or click the small <strong>+</strong> button at the bottom-left of the box.</li><li>Toggle <strong>ZoomIn</strong> on (and <strong>Input Monitoring</strong> if listed).</li><li>Quit and reopen ZoomIn:</li></ol>`,
+        html: `ZoomIn needs <strong>Accessibility</strong> permission for <code>⌘⇧K</code>:<ol><li>Launch <strong>ZoomIn.app</strong> from Applications and click <strong>Open System Settings</strong> when macOS prompts for Accessibility.</li><li>In <strong>Privacy &amp; Security → Accessibility</strong>, toggle <strong>ZoomIn</strong> on (and <strong>Input Monitoring</strong> if listed).</li><li>Quit and reopen ZoomIn so the shortcut starts listening:</li></ol>`,
         cmd: "killall ZoomIn; open /Applications/ZoomIn.app"
       };
     }
