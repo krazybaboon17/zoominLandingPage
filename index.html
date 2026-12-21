@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZoomIn — Kindle-style X-Ray &amp; Definitions for macOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #111113;
+      --bg-warm: #171615;
+      --card: #1c1c1e;
+      --card-elevated: #232224;
+      --border: rgba(245, 242, 235, 0.12);
+      --border-strong: rgba(245, 242, 235, 0.24);
+      --ink: #f6f3ec;
+      --ink-muted: #a6a095;
+      --paper: #f6f3ec;
+      --paper-ink: #141416;
+      --amber: #e6c79c;
+      --serif-display: "Instrument Serif", "Charter", Georgia, serif;
+      --serif-body: "Newsreader", "Charter", Georgia, serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: "JetBrains Mono", "Menlo", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle editorial paper grain */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: radial-gradient(#f6f3ec 0.6px, transparent 0.6px);
+      background-size: 14px 14px;
+      z-index: 50;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(17, 17, 19, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .brand:hover .brand-icon { transform: rotate(-8deg) scale(1.06); }
+
+    .brand-name {
+      font-family: var(--serif-display);
+      font-style: italic;
+      font-size: 24px;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 13.5px;
+    }
+
+    .nav-links a {
+      color: var(--ink-muted);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover { color: var(--ink); }
+
+    .nav-cta {
+      background: var(--paper);
+      color: var(--paper-ink) !important;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+    }
+
+    .nav-cta:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 56px;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 44px 0 36px;
+        gap: 36px;
+      }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.03);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--amber);
+      margin-bottom: 20px;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: fadeUp 0.7s 0.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      animation: pulse 2s infinite;
+    }
+
+    /* Crazy kinetic editorial headline */
+    h1.hero-title {
+      font-family: var(--serif-display);
+      font-weight: 400;
+      font-size: clamp(50px, 6.2vw, 78px);
+      line-height: 0.95;
+      letter-spacing: -0.025em;
+      margin-bottom: 22px;
+    }
+
+    .word-mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+      padding-bottom: 4px;
+    }
+
+    .word-rise {
+      display: inline-block;
+      transform: translateY(115%);
+      opacity: 0;
+      animation: wordRise 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation-delay: var(--d, 0s);
+    }
+
+    .italic-glow {
+      font-style: italic;
+      color: var(--amber);
+      position: relative;
+      display: inline-block;
+    }
+
+    .italic-glow::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 4px;
+      height: 1.5px;
+      background: var(--amber);
+      transform: scaleX(0);
+      transform-origin: left;
+      animation: lineSwipe 0.9s 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .highlight-sweep {
+      position: relative;
+      display: inline-block;
+      padding: 0 6px;
+      z-index: 1;
+    }
+
+    .highlight-sweep::before {
+      content: "";
+      position: absolute;
+      inset: 6px 0 4px;
+      background: rgba(230, 199, 156, 0.16);
+      border-bottom: 1.5px solid rgba(230, 199, 156, 0.6);
+      z-index: -1;
+      transform: scaleX(0);
+      transform-origin: left;
+      animation: lineSwipe 0.8s 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .hero-sub {
+      font-family: var(--serif-body);
+      font-size: 19px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      max-width: 500px;
+      margin-bottom: 28px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--paper);
+      color: var(--paper-ink);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14.5px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      opacity: 0.92;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.02);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--ink);
+    }
+
+    /* Animated Live Stage */
+    .stage-card {
+      position: relative;
+      background: #171615;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 18px;
+      opacity: 0;
+      animation: fadeUp 0.9s 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .mock-article {
+      background: #f6f3ec;
+      color: #1c1c1e;
+      border-radius: 10px;
+      padding: 18px 18px 84px;
+      font-family: var(--serif-body);
+      font-size: 14px;
+      line-height: 1.6;
+      position: relative;
+    }
+
+    .mock-article-bar {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: #6b675f;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .selected-word {
+      background: rgba(230, 199, 156, 0.55);
+      border-bottom: 1.5px solid #1c1c1e;
+      padding: 0 3px;
+      border-radius: 2px;
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .shortcut-pill {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      background: #1c1c1e;
+      color: #f6f3ec;
+      padding: 4px 8px;
+      border-radius: 6px;
+      animation: keyPress 4.5s infinite;
+    }
+
+    /* Floating ZoomIn 400x300 Replica */
+    .zoomin-demo {
+      margin-top: -66px;
+      margin-left: auto;
+      width: 100%;
+      max-width: 390px;
+      background: #1c1c1e;
+      color: #f5f5f7;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      padding: 10px;
+      position: relative;
+      z-index: 3;
+      animation: floatCard 6s ease-in-out infinite;
+    }
+
+    .zi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .zi-title {
+      font-family: var(--serif-display);
+      font-style: italic;
+      font-size: 18px;
+    }
+
+    .zi-mini-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .zi-mini-btn {
+      font-size: 10px;
+      background: #2b2b2e;
+      color: #f5f5f7;
+      border-radius: 5px;
+      padding: 3px 8px;
+    }
+
+    .zi-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #f5f5f7;
+      margin-bottom: 10px;
+    }
+
+    .zi-tab {
+      font-size: 10px;
+      text-align: center;
+      padding: 4px 2px;
+      border-radius: 5px;
+      background: #2a2a2d;
+      color: #a3a3a3;
+      cursor: pointer;
+      border: none;
+      font-family: var(--sans);
+      transition: all 0.2s ease;
+    }
+
+    .zi-tab.active {
+      background: #f5f5f7;
+      color: #1c1c1e;
+      font-weight: 700;
+    }
+
+    .zi-content {
+      min-height: 118px;
+      font-family: "Charter", var(--serif-body);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #f5f5f7;
+    }
+
+    .zi-ipa {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #a3a3a3;
+      margin: 2px 0 8px;
+    }
+
+    /* Feature Grid */
+    .features {
+      padding: 32px 0 64px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+      border-top: 1px solid var(--border);
+      padding-top: 28px;
+    }
+
+    .section-head h2 {
+      font-family: var(--serif-display);
+      font-weight: 400;
+      font-size: clamp(30px, 4vw, 42px);
+      letter-spacing: -0.02em;
+    }
+
+    .section-head h2 em {
+      font-style: italic;
+      color: var(--amber);
+    }
+
+    .section-head span {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 540px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .f-card {
+      background: var(--bg-warm);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    .f-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .f-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+    }
+
+    .f-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--amber);
+      margin-bottom: 10px;
+    }
+
+    .f-card h3 {
+      font-family: var(--serif-display);
+      font-size: 24px;
+      font-weight: 400;
+      margin-bottom: 8px;
+      line-height: 1.1;
+    }
+
+    .f-card h3 em { font-style: italic; }
+
+    .f-card p {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+
+    /* Footer CTA */
+    .bottom-cta {
+      margin: 12px 0 64px;
+      padding: 36px 28px;
+      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-warm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .bottom-cta h2 {
+      font-family: var(--serif-display);
+      font-weight: 400;
+      font-size: clamp(28px, 3.6vw, 40px);
+      line-height: 1.05;
+    }
+
+    .bottom-cta h2 em {
+      font-style: italic;
+      color: var(--amber);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0 36px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    @keyframes wordRise {
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes fadeUp {
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes lineSwipe {
+      to { transform: scaleX(1); }
+    }
+
+    @keyframes floatCard {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes shimmer {
+      0%, 60% { left: -120%; }
+      100% { left: 160%; }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    @keyframes keyPress {
+      0%, 75%, 100% { transform: scale(1); }
+      82% { transform: scale(0.92); background: #e6c79c; color: #141416; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="4.5" stroke="#F6F3EC" stroke-width="1.8" />
+            <path d="M10.5 10.5L14 14" stroke="#E6C79C" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-name">ZoomIn</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="https://github.com/krazybaboon17/ZoomIn" target="_blank" rel="noopener">GitHub</a>
+        <a class="nav-cta" href="download.html">Download</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">
+          <span class="pulse-dot"></span>
+          <span>macOS · Cmd + Shift + K</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="word-mask"><span class="word-rise" style="--d:0.06s">Kindle</span></span>
+          <span class="word-mask"><span class="word-rise italic-glow" style="--d:0.14s">X-Ray,</span></span><br />
+          <span class="word-mask"><span class="word-rise" style="--d:0.22s">for</span></span>
+          <span class="word-mask"><span class="word-rise highlight-sweep" style="--d:0.30s">every</span></span>
+          <span class="word-mask"><span class="word-rise" style="--d:0.38s">word</span></span>
+          <span class="word-mask"><span class="word-rise italic-glow" style="--d:0.46s">anywhere.</span></span>
+        </h1>
+
+        <p class="hero-sub">
+          Highlight any word in Safari, Chrome, or Preview PDFs and hit one shortcut for instant definitions, pronunciation, Wikipedia, 7-language translation, and context-aware AI X-Ray.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn-primary" href="download.html">
+            <span>Download for macOS</span>
+            <span>→</span>
+          </a>
+          <a class="btn-ghost" href="https://github.com/krazybaboon17/ZoomIn" target="_blank" rel="noopener">Source on GitHub</a>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <div class="mock-article">
+          <div class="mock-article-bar">
+            <span>Safari · essay.pdf</span>
+            <span>Preview &amp; Browsers</span>
+          </div>
+          <span class="shortcut-pill">⌘ + ⇧ + K</span>
+          <p>
+            Most great tools emerge through <span class="selected-word">serendipity</span> — small experiments built out of curiosity that quietly turn into daily essentials.
+          </p>
+        </div>
+
+        <div class="zoomin-demo" aria-label="Interactive ZoomIn preview">
+          <div class="zi-top">
+            <span class="zi-title" id="ziTitle">Definition</span>
+            <div class="zi-mini-btns">
+              <span class="zi-mini-btn">Settings</span>
+              <span class="zi-mini-btn">Copy</span>
+              <span class="zi-mini-btn">Close</span>
+            </div>
+          </div>
+
+          <div class="zi-tabs">
+            <button class="zi-tab active" data-tab="def" type="button">Def</button>
+            <button class="zi-tab" data-tab="wiki" type="button">Wiki</button>
+            <button class="zi-tab" data-tab="xray" type="button">X-Ray</button>
+            <button class="zi-tab" data-tab="recents" type="button">Recents</button>
+            <button class="zi-tab" data-tab="translate" type="button">Translate</button>
+          </div>
+
+          <div class="zi-content" id="ziContent"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="section-head">
+        <h2>Everything you need, <em>zero tab-switching</em>.</h2>
+        <span>OFFLINE + ONLINE · DARK &amp; LIGHT</span>
+      </div>
+
+      <div class="grid">
+        <article class="f-card">
+          <div class="f-num">01 / DICTIONARY</div>
+          <h3>Offline speed, <em>online</em> depth</h3>
+          <p>Instant lookups from a bundled gzipped dictionary &amp; thesaurus, with automatic API &amp; IPA pronunciation fallbacks.</p>
+        </article>
+
+        <article class="f-card">
+          <div class="f-num">02 / X-RAY</div>
+          <h3>Reads the <em>actual</em> page</h3>
+          <p>Pulls surrounding context from Chrome, Safari, or Preview PDFs so AI X-Ray explains how the word is used right there.</p>
+        </article>
+
+        <article class="f-card">
+          <div class="f-num">03 / REFERENCE</div>
+          <h3>Wiki &amp; <em>7 languages</em></h3>
+          <p>Switch seamlessly to Wikipedia summaries or instant Google Translate with a saved default target language.</p>
+        </article>
+
+        <article class="f-card">
+          <div class="f-num">04 / WORKFLOW</div>
+          <h3>Built to stay <em>out of the way</em></h3>
+          <p>Spawns at your cursor, drags anywhere, remembers your last 15 lookups, and adapts cleanly between dark and light mode.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="bottom-cta">
+      <h2>Ready in one <em>shortcut</em>.</h2>
+      <a class="btn-primary" href="download.html">Download ZoomIn (.dmg) →</a>
+    </section>
+
+    <footer>
+      <span>ZoomIn · Built for macOS</span>
+      <span><a href="download.html">Download</a> · <a href="https://github.com/krazybaboon17/ZoomIn" target="_blank" rel="noopener">GitHub</a></span>
+    </footer>
+  </main>
+
+  <script>
+    const TAB_DATA = {
+      def: {
+        title: "Definition",
+        html: `<strong>SERENDIPITY</strong>
+               <div class="zi-ipa">/ˌsɛrənˈdɪpəti/</div>
+               <div>The occurrence of finding valuable or agreeable things not sought for.</div>`
+      },
+      wiki: {
+        title: "Wikipedia",
+        html: `<div>Serendipity is an unplanned fortunate discovery, coined by Horace Walpole in 1754 from the Persian tale <em>The Three Princes of Serendip</em>.</div>`
+      },
+      xray: {
+        title: "X-Ray",
+        html: `<div>In this passage, <strong>serendipity</strong> describes how small curiosity-driven prototypes accidentally evolve into indispensable everyday tools.</div>`
+      },
+      recents: {
+        title: "Recent Words",
+        html: `<div style="text-decoration:underline; line-height:1.7">- Serendipity<br/>- Ephemeral<br/>- Quixotic</div>`
+      },
+      translate: {
+        title: "Translation",
+        html: `<div class="zi-ipa">Target: Spanish</div><div style="font-size:15px"><strong>serendipia</strong></div>`
+      }
+    };
+
+    const tabs = document.querySelectorAll(".zi-tab");
+    const ziTitle = document.getElementById("ziTitle");
+    const ziContent = document.getElementById("ziContent");
+    const tabOrder = ["def", "xray", "wiki", "translate", "recents"];
+    let autoIdx = 0;
+    let userPaused = false;
+
+    function setTab(key) {
+      tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === key));
+      ziTitle.textContent = TAB_DATA[key].title;
+      ziContent.innerHTML = TAB_DATA[key].html;
+    }
+
+    tabs.forEach((t) => {
+      t.addEventListener("click", () => {
+        userPaused = true;
+        setTab(t.dataset.tab);
+      });
+    });
+
+    setTab("def");
+    setInterval(() => {
+      if (userPaused) return;
+      autoIdx = (autoIdx + 1) % tabOrder.length;
+      setTab(tabOrder[autoIdx]);
+    }, 2800);
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, idx) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add("visible"), idx * 70);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll(".f-card").forEach((card) => observer.observe(card));
+  </script>
+</body>
+</html>
