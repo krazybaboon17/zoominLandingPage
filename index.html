@@ -3,27 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZoomIn — Kindle-style X-Ray &amp; Definitions for macOS</title>
+  <title>ZoomIn — Instant reading context for macOS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #111113;
-      --bg-warm: #171615;
-      --card: #1c1c1e;
-      --card-elevated: #232224;
-      --border: rgba(245, 242, 235, 0.12);
-      --border-strong: rgba(245, 242, 235, 0.24);
-      --ink: #f6f3ec;
-      --ink-muted: #a6a095;
-      --paper: #f6f3ec;
-      --paper-ink: #141416;
-      --amber: #e6c79c;
+      --bg: #f7f6f2;
+      --bg-alt: #efeee9;
+      --ink: #0a0a0b;
+      --muted: #5c5c60;
+      --rule: rgba(10, 10, 11, 0.14);
+      --rule-strong: rgba(10, 10, 11, 0.85);
+      --popup-bg: #111113;
+      --popup-fg: #f5f5f7;
+      --popup-muted: #9a9aa0;
+      --popup-btn: #222226;
+      --popup-rule: rgba(255, 255, 255, 0.16);
       --serif-display: "Instrument Serif", "Charter", Georgia, serif;
       --serif-body: "Newsreader", "Charter", Georgia, serif;
       --sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       --mono: "JetBrains Mono", "Menlo", monospace;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.ink-mode {
+      --bg: #0a0a0b;
+      --bg-alt: #121214;
+      --ink: #f5f5f7;
+      --muted: #8e8e93;
+      --rule: rgba(245, 245, 247, 0.15);
+      --rule-strong: rgba(245, 245, 247, 0.9);
+      --popup-bg: #f7f6f2;
+      --popup-fg: #0a0a0b;
+      --popup-muted: #5c5c60;
+      --popup-btn: #e7e6e1;
+      --popup-rule: rgba(10, 10, 11, 0.15);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -35,530 +50,668 @@
       font-family: var(--sans);
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.45s var(--ease-out), color 0.45s var(--ease-out);
     }
 
-    /* Subtle editorial paper grain */
-    body::before {
-      content: "";
+    /* 1px scroll progress rule */
+    .scroll-rule {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 100%;
+      background: var(--ink);
+      transform-origin: left;
+      transform: scaleX(0);
+      z-index: 100;
       pointer-events: none;
-      opacity: 0.035;
-      background-image: radial-gradient(#f6f3ec 0.6px, transparent 0.6px);
-      background-size: 14px 14px;
-      z-index: 50;
     }
 
     .wrap {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 0 24px;
+      padding: 0 28px;
     }
 
-    /* Navbar */
-    nav {
+    /* Header */
+    header {
       position: sticky;
       top: 0;
-      z-index: 40;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: rgba(17, 17, 19, 0.78);
-      border-bottom: 1px solid var(--border);
+      z-index: 50;
+      background: var(--bg);
+      border-bottom: 1px solid var(--rule);
+      transition: background-color 0.45s var(--ease-out), border-color 0.45s var(--ease-out);
     }
 
-    .nav-inner {
-      height: 64px;
+    .nav-bar {
+      height: 60px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
     }
 
-    .brand {
-      display: flex;
+    .wordmark {
+      display: inline-flex;
       align-items: center;
       gap: 10px;
-      text-decoration: none;
       color: var(--ink);
+      text-decoration: none;
     }
 
-    .brand-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: var(--card);
-      border: 1px solid var(--border-strong);
+    .mark-box {
+      width: 22px;
+      height: 22px;
+      background: var(--ink);
+      color: var(--bg);
       display: grid;
       place-items: center;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.4s var(--ease-out);
     }
 
-    .brand:hover .brand-icon { transform: rotate(-8deg) scale(1.06); }
+    .wordmark:hover .mark-box {
+      transform: rotate(90deg);
+    }
 
-    .brand-name {
+    .wordmark-text {
       font-family: var(--serif-display);
       font-style: italic;
       font-size: 24px;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.02em;
+      line-height: 1;
     }
 
-    .nav-links {
+    .nav-right {
       display: flex;
       align-items: center;
-      gap: 22px;
-      font-size: 13.5px;
+      gap: 24px;
+      font-size: 13px;
     }
 
-    .nav-links a {
-      color: var(--ink-muted);
+    .nav-link {
+      color: var(--muted);
       text-decoration: none;
       transition: color 0.2s ease;
     }
 
-    .nav-links a:hover { color: var(--ink); }
+    .nav-link:hover { color: var(--ink); }
 
-    .nav-cta {
-      background: var(--paper);
-      color: var(--paper-ink) !important;
-      font-weight: 600;
-      padding: 8px 16px;
-      border-radius: 999px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease !important;
-    }
-
-    .nav-cta:hover {
-      transform: translateY(-1px);
-    }
-
-    /* Hero */
-    .hero {
-      padding: 68px 0 56px;
-      display: grid;
-      grid-template-columns: 1.08fr 0.92fr;
-      gap: 44px;
-      align-items: center;
-    }
-
-    @media (max-width: 900px) {
-      .hero {
-        grid-template-columns: 1fr;
-        padding: 44px 0 36px;
-        gap: 36px;
-      }
-    }
-
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: rgba(255, 255, 255, 0.03);
+    .theme-switch {
       font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--amber);
-      margin-bottom: 20px;
-      opacity: 0;
-      transform: translateY(10px);
-      animation: fadeUp 0.7s 0.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .pulse-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--amber);
-      animation: pulse 2s infinite;
-    }
-
-    /* Crazy kinetic editorial headline */
-    h1.hero-title {
-      font-family: var(--serif-display);
-      font-weight: 400;
-      font-size: clamp(50px, 6.2vw, 78px);
-      line-height: 0.95;
-      letter-spacing: -0.025em;
-      margin-bottom: 22px;
-    }
-
-    .word-mask {
-      display: inline-block;
-      overflow: hidden;
-      vertical-align: bottom;
-      padding-bottom: 4px;
-    }
-
-    .word-rise {
-      display: inline-block;
-      transform: translateY(115%);
-      opacity: 0;
-      animation: wordRise 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      animation-delay: var(--d, 0s);
-    }
-
-    .italic-glow {
-      font-style: italic;
-      color: var(--amber);
-      position: relative;
-      display: inline-block;
-    }
-
-    .italic-glow::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 4px;
-      height: 1.5px;
-      background: var(--amber);
-      transform: scaleX(0);
-      transform-origin: left;
-      animation: lineSwipe 0.9s 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .highlight-sweep {
-      position: relative;
-      display: inline-block;
-      padding: 0 6px;
-      z-index: 1;
-    }
-
-    .highlight-sweep::before {
-      content: "";
-      position: absolute;
-      inset: 6px 0 4px;
-      background: rgba(230, 199, 156, 0.16);
-      border-bottom: 1.5px solid rgba(230, 199, 156, 0.6);
-      z-index: -1;
-      transform: scaleX(0);
-      transform-origin: left;
-      animation: lineSwipe 0.8s 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .hero-sub {
-      font-family: var(--serif-body);
-      font-size: 19px;
-      line-height: 1.55;
-      color: var(--ink-muted);
-      max-width: 500px;
-      margin-bottom: 28px;
-      opacity: 0;
-      animation: fadeUp 0.8s 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      opacity: 0;
-      animation: fadeUp 0.8s 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--paper);
-      color: var(--paper-ink);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 14.5px;
-      padding: 13px 24px;
-      border-radius: 999px;
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      opacity: 0.92;
-    }
-
-    .btn-ghost {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
+      font-size: 11px;
+      background: transparent;
       color: var(--ink);
-      text-decoration: none;
-      font-size: 14px;
-      padding: 12px 20px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: rgba(255, 255, 255, 0.02);
-      transition: background 0.2s ease, border-color 0.2s ease;
+      border: 1px solid var(--rule);
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
 
-    .btn-ghost:hover {
-      background: rgba(255, 255, 255, 0.07);
+    .theme-switch:hover {
+      background: var(--ink);
+      color: var(--bg);
       border-color: var(--ink);
     }
 
-    /* Animated Live Stage */
-    .stage-card {
-      position: relative;
-      background: #171615;
-      border: 1px solid var(--border-strong);
-      border-radius: 16px;
-      padding: 18px;
-      opacity: 0;
-      animation: fadeUp 0.9s 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .nav-dl {
+      background: var(--ink);
+      color: var(--bg);
+      text-decoration: none;
+      font-weight: 500;
+      padding: 7px 15px;
+      transition: opacity 0.2s ease, transform 0.25s var(--ease-out);
     }
 
-    .mock-article {
-      background: #f6f3ec;
-      color: #1c1c1e;
-      border-radius: 10px;
-      padding: 18px 18px 84px;
-      font-family: var(--serif-body);
-      font-size: 14px;
-      line-height: 1.6;
-      position: relative;
+    .nav-dl:hover {
+      opacity: 0.86;
+      transform: translateY(-1px);
     }
 
-    .mock-article-bar {
-      font-family: var(--mono);
-      font-size: 10px;
-      color: #6b675f;
-      margin-bottom: 10px;
+    @media (max-width: 640px) {
+      .nav-hide { display: none; }
+      .nav-right { gap: 12px; }
+    }
+
+    /* Editorial Hero */
+    .hero {
+      padding: 64px 0 48px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .hero-meta {
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      opacity: 0;
+      animation: fadeSlide 0.7s 0.05s var(--ease-out) forwards;
     }
 
-    .selected-word {
-      background: rgba(230, 199, 156, 0.55);
-      border-bottom: 1.5px solid #1c1c1e;
-      padding: 0 3px;
-      border-radius: 2px;
+    h1.manifesto {
+      font-family: var(--serif-display);
+      font-weight: 400;
+      font-size: clamp(54px, 8.6vw, 114px);
+      line-height: 0.91;
+      letter-spacing: -0.035em;
+      margin-bottom: 34px;
+    }
+
+    .line-clip {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 0.06em;
+    }
+
+    .line-rise {
+      display: block;
+      transform: translateY(110%);
+      animation: lineRise 0.95s var(--ease-out) forwards;
+      animation-delay: var(--d, 0.05s);
+    }
+
+    .italic { font-style: italic; }
+
+    /* Interactive animated word highlight right in headline */
+    .select-token {
+      position: relative;
+      display: inline-block;
+      padding: 0 0.08em;
       font-style: italic;
+      transition: color 0.35s var(--ease-out);
+    }
+
+    .select-token::before {
+      content: "";
+      position: absolute;
+      inset: 0.08em 0 0.04em;
+      background: var(--ink);
+      z-index: -1;
+      transform: scaleX(0);
+      transform-origin: left;
+      animation: selectSweep 1.1s 0.75s var(--ease-out) forwards;
+    }
+
+    .select-token {
+      animation: invertText 0.01s 0.95s forwards;
+    }
+
+    .hero-bottom {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 40px;
+      align-items: end;
+      opacity: 0;
+      animation: fadeSlide 0.8s 0.45s var(--ease-out) forwards;
+    }
+
+    @media (max-width: 820px) {
+      .hero-bottom { grid-template-columns: 1fr; gap: 24px; }
+    }
+
+    .hero-copy {
+      font-family: var(--serif-body);
+      font-size: clamp(19px, 2vw, 23px);
+      line-height: 1.48;
+      color: var(--ink);
+      max-width: 580px;
+    }
+
+    .hero-copy em { font-style: italic; }
+
+    .hero-cta-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--ink);
+      color: var(--bg);
+      text-decoration: none;
+      padding: 15px 26px;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      transition: transform 0.3s var(--ease-out), opacity 0.2s ease;
+    }
+
+    .cta-primary .arrow {
+      display: inline-block;
+      transition: transform 0.3s var(--ease-out);
+    }
+
+    .cta-primary:hover {
+      transform: translateY(-2px);
+    }
+
+    .cta-primary:hover .arrow {
+      transform: translateX(5px);
+    }
+
+    .cta-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Kinetic Scroll Marquee */
+    .marquee-band {
+      overflow: hidden;
+      border-bottom: 1px solid var(--rule);
+      padding: 13px 0;
+      background: var(--bg-alt);
+      transition: background-color 0.45s var(--ease-out);
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      gap: 36px;
+      animation: marquee 28s linear infinite;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .marquee-band:hover .marquee-track {
+      animation-play-state: paused;
+    }
+
+    .marquee-item strong {
+      color: var(--ink);
       font-weight: 500;
     }
 
-    .shortcut-pill {
-      position: absolute;
-      top: 14px;
-      right: 14px;
+    /* Interactive Specimen Workbench */
+    .workbench {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .wb-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .wb-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .wb-hint {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      border: 1px solid var(--rule);
+      padding: 1px 6px;
       font-family: var(--mono);
       font-size: 10.5px;
-      background: #1c1c1e;
-      color: #f6f3ec;
-      padding: 4px 8px;
-      border-radius: 6px;
-      animation: keyPress 4.5s infinite;
+      color: var(--ink);
+      background: var(--bg-alt);
+      transition: transform 0.15s ease, background-color 0.15s ease;
     }
 
-    /* Floating ZoomIn 400x300 Replica */
-    .zoomin-demo {
-      margin-top: -66px;
-      margin-left: auto;
-      width: 100%;
-      max-width: 390px;
-      background: #1c1c1e;
-      color: #f5f5f7;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 10px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
-      padding: 10px;
+    .kbd.pressed {
+      transform: translateY(1px);
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      border: 1px solid var(--rule);
+      background: var(--bg-alt);
+      min-height: 360px;
       position: relative;
-      z-index: 3;
-      animation: floatCard 6s ease-in-out infinite;
+      overflow: hidden;
     }
 
-    .zi-top {
+    @media (max-width: 920px) {
+      .stage { grid-template-columns: 1fr; }
+    }
+
+    .specimen-pane {
+      padding: 36px 34px;
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    @media (max-width: 920px) {
+      .specimen-pane { border-right: none; border-bottom: 1px solid var(--rule); padding: 26px 22px; }
+    }
+
+    .specimen-source {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 10px;
+    }
+
+    .specimen-text {
+      font-family: var(--serif-body);
+      font-size: clamp(20px, 2.1vw, 24px);
+      line-height: 1.62;
+      color: var(--ink);
+    }
+
+    .lookup-word {
+      position: relative;
+      cursor: pointer;
+      border-bottom: 1.5px solid var(--ink);
+      padding: 0 3px;
+      font-style: italic;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .lookup-word:hover,
+    .lookup-word.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .specimen-foot {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Live Draggable ZoomIn Popup Replica */
+    .popup-pane {
+      padding: 28px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background:
+        linear-gradient(to right, var(--rule) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(to bottom, var(--rule) 1px, transparent 1px) 0 0 / 24px 24px;
+    }
+
+    .zi-win {
+      width: 100%;
+      max-width: 372px;
+      height: 294px;
+      background: var(--popup-bg);
+      color: var(--popup-fg);
+      border: 1px solid var(--popup-rule);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.28s var(--ease-out), opacity 0.2s ease;
+    }
+
+    .zi-win.dragging {
+      cursor: grabbing;
+      transition: none;
+    }
+
+    .zi-win.pop-flash {
+      animation: popTrigger 0.36s var(--ease-out);
+    }
+
+    .zi-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 8px;
     }
 
-    .zi-title {
-      font-family: var(--serif-display);
-      font-style: italic;
-      font-size: 18px;
+    .zi-head-title {
+      font-family: "Charter", var(--serif-body);
+      font-size: 15px;
+      font-weight: 700;
     }
 
-    .zi-mini-btns {
+    .zi-head-btns {
       display: flex;
       gap: 4px;
     }
 
-    .zi-mini-btn {
-      font-size: 10px;
-      background: #2b2b2e;
-      color: #f5f5f7;
-      border-radius: 5px;
+    .zi-chip {
+      background: var(--popup-btn);
+      color: var(--popup-fg);
+      border: none;
+      border-radius: 4px;
       padding: 3px 8px;
+      font-size: 10px;
+      font-family: var(--sans);
+      cursor: pointer;
     }
 
     .zi-tabs {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 3px;
-      padding-bottom: 8px;
-      border-bottom: 2px solid #f5f5f7;
-      margin-bottom: 10px;
+      gap: 2px;
+      padding-bottom: 7px;
+      border-bottom: 2px solid var(--popup-fg);
+      margin-bottom: 9px;
     }
 
     .zi-tab {
-      font-size: 10px;
-      text-align: center;
-      padding: 4px 2px;
-      border-radius: 5px;
-      background: #2a2a2d;
-      color: #a3a3a3;
-      cursor: pointer;
+      background: var(--popup-btn);
+      color: var(--popup-muted);
       border: none;
+      border-radius: 4px;
+      padding: 4px 2px;
+      font-size: 10px;
       font-family: var(--sans);
-      transition: all 0.2s ease;
+      cursor: pointer;
+      transition: all 0.18s ease;
     }
 
     .zi-tab.active {
-      background: #f5f5f7;
-      color: #1c1c1e;
+      background: var(--popup-fg);
+      color: var(--popup-bg);
       font-weight: 700;
     }
 
-    .zi-content {
-      min-height: 118px;
+    .zi-body {
+      flex: 1;
+      overflow-y: auto;
       font-family: "Charter", var(--serif-body);
       font-size: 12.5px;
       line-height: 1.5;
-      color: #f5f5f7;
+      user-select: text;
+      cursor: auto;
     }
 
-    .zi-ipa {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      color: #a3a3a3;
-      margin: 2px 0 8px;
-    }
+    .zi-word { font-weight: 700; font-size: 13px; letter-spacing: 0.02em; }
+    .zi-ipa { font-family: var(--mono); font-size: 10px; color: var(--popup-muted); margin: 2px 0 8px; }
+    .zi-sub { font-family: var(--sans); font-size: 9.5px; font-weight: 700; color: var(--popup-muted); letter-spacing: 0.05em; margin-top: 8px; }
 
-    /* Feature Grid */
-    .features {
-      padding: 32px 0 64px;
-    }
-
-    .section-head {
+    .zi-foot {
       display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 22px;
-      border-top: 1px solid var(--border);
-      padding-top: 28px;
+      align-items: center;
+      padding-top: 6px;
+      border-top: 1px solid var(--popup-rule);
+      font-size: 10px;
+      color: var(--popup-muted);
+      font-family: var(--mono);
     }
 
-    .section-head h2 {
+    .zi-recent-item {
+      display: inline-block;
+      color: var(--popup-fg);
+      text-decoration: underline;
+      margin-right: 10px;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+
+    /* Architectural Hairline Feature Rows (No AI Bento Cards!) */
+    .specs {
+      padding: 64px 0 40px;
+    }
+
+    .specs-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-bottom: 36px;
+      align-items: end;
+    }
+
+    @media (max-width: 720px) {
+      .specs-top { grid-template-columns: 1fr; }
+    }
+
+    .specs-top h2 {
       font-family: var(--serif-display);
       font-weight: 400;
-      font-size: clamp(30px, 4vw, 42px);
-      letter-spacing: -0.02em;
+      font-size: clamp(36px, 4.6vw, 56px);
+      line-height: 0.96;
+      letter-spacing: -0.025em;
     }
 
-    .section-head h2 em {
-      font-style: italic;
-      color: var(--amber);
+    .specs-top h2 em { font-style: italic; }
+
+    .specs-top p {
+      font-family: var(--serif-body);
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--muted);
     }
 
-    .section-head span {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--ink-muted);
+    .row-list {
+      border-top: 1px solid var(--rule-strong);
     }
 
-    .grid {
+    .spec-row {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-    }
-
-    @media (max-width: 900px) {
-      .grid { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    @media (max-width: 540px) {
-      .grid { grid-template-columns: 1fr; }
-    }
-
-    .f-card {
-      background: var(--bg-warm);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+      grid-template-columns: 72px 1.1fr 1.5fr 110px;
+      gap: 20px;
+      align-items: baseline;
+      padding: 22px 10px;
+      border-bottom: 1px solid var(--rule);
+      position: relative;
+      transition: background-color 0.25s var(--ease-out), color 0.25s var(--ease-out), padding-left 0.25s var(--ease-out);
       opacity: 0;
-      transform: translateY(16px);
+      transform: translateY(14px);
     }
 
-    .f-card.visible {
+    .spec-row.in {
       opacity: 1;
       transform: translateY(0);
+      transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out), background-color 0.25s ease, color 0.25s ease, padding-left 0.25s var(--ease-out);
     }
 
-    .f-card:hover {
-      transform: translateY(-4px);
-      border-color: var(--border-strong);
+    .spec-row:hover {
+      background: var(--ink);
+      color: var(--bg);
+      padding-left: 18px;
     }
 
-    .f-num {
+    .spec-row:hover .spec-num,
+    .spec-row:hover .spec-desc,
+    .spec-row:hover .spec-tag {
+      color: var(--bg);
+      opacity: 0.78;
+    }
+
+    .spec-num {
       font-family: var(--mono);
       font-size: 11px;
-      color: var(--amber);
-      margin-bottom: 10px;
+      color: var(--muted);
     }
 
-    .f-card h3 {
+    .spec-name {
       font-family: var(--serif-display);
-      font-size: 24px;
-      font-weight: 400;
-      margin-bottom: 8px;
-      line-height: 1.1;
+      font-size: 26px;
+      line-height: 1.05;
     }
 
-    .f-card h3 em { font-style: italic; }
+    .spec-name em { font-style: italic; }
 
-    .f-card p {
-      font-size: 13px;
-      line-height: 1.55;
-      color: var(--ink-muted);
+    .spec-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
     }
 
-    /* Footer CTA */
-    .bottom-cta {
-      margin: 12px 0 64px;
-      padding: 36px 28px;
-      border-radius: 16px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-warm);
+    .spec-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-align: right;
+      color: var(--muted);
+    }
+
+    @media (max-width: 780px) {
+      .spec-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 18px 8px;
+      }
+      .spec-tag { text-align: left; }
+    }
+
+    /* Closing Line */
+    .closing {
+      padding: 64px 0 48px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 24px;
     }
 
-    .bottom-cta h2 {
+    .closing h2 {
       font-family: var(--serif-display);
       font-weight: 400;
-      font-size: clamp(28px, 3.6vw, 40px);
-      line-height: 1.05;
+      font-size: clamp(34px, 4.4vw, 54px);
+      line-height: 1;
+      letter-spacing: -0.025em;
     }
 
-    .bottom-cta h2 em {
-      font-style: italic;
-      color: var(--amber);
-    }
+    .closing h2 em { font-style: italic; }
 
     footer {
-      border-top: 1px solid var(--border);
+      border-top: 1px solid var(--rule);
       padding: 20px 0 36px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 12px;
-      font-size: 12px;
-      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
     }
 
     footer a {
@@ -566,231 +719,405 @@
       text-decoration: none;
     }
 
-    @keyframes wordRise {
-      to { transform: translateY(0); opacity: 1; }
+    footer a:hover { text-decoration: underline; }
+
+    @keyframes lineRise {
+      to { transform: translateY(0); }
     }
 
-    @keyframes fadeUp {
-      to { transform: translateY(0); opacity: 1; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    @keyframes lineSwipe {
+    @keyframes selectSweep {
       to { transform: scaleX(1); }
     }
 
-    @keyframes floatCard {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
+    @keyframes invertText {
+      to { color: var(--bg); }
     }
 
-    @keyframes shimmer {
-      0%, 60% { left: -120%; }
-      100% { left: 160%; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
     }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.8); }
-    }
-
-    @keyframes keyPress {
-      0%, 75%, 100% { transform: scale(1); }
-      82% { transform: scale(0.92); background: #e6c79c; color: #141416; }
+    @keyframes popTrigger {
+      0% { transform: scale(0.95); opacity: 0.6; }
+      100% { transform: scale(1); opacity: 1; }
     }
   </style>
 </head>
 <body>
-  <nav>
-    <div class="wrap nav-inner">
-      <a class="brand" href="index.html">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <circle cx="7" cy="7" r="4.5" stroke="#F6F3EC" stroke-width="1.8" />
-            <path d="M10.5 10.5L14 14" stroke="#E6C79C" stroke-width="1.8" stroke-linecap="round" />
+  <div class="scroll-rule" id="scrollRule"></div>
+
+  <header>
+    <div class="wrap nav-bar">
+      <a class="wordmark" href="index.html">
+        <span class="mark-box" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="4.2" stroke="currentColor" stroke-width="1.8" />
+            <path d="M10.2 10.2L13.8 13.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
           </svg>
         </span>
-        <span class="brand-name">ZoomIn</span>
+        <span class="wordmark-text">ZoomIn</span>
       </a>
-      <div class="nav-links">
-        <a href="#features">Features</a>
-        <a href="https://github.com/krazybaboon17/ZoomIn" target="_blank" rel="noopener">GitHub</a>
-        <a class="nav-cta" href="download.html">Download</a>
+
+      <div class="nav-right">
+        <a class="nav-link nav-hide" href="#try">Try Live</a>
+        <a class="nav-link nav-hide" href="#specs">Specs</a>
+        <a class="nav-link nav-hide" href="https://github.com/krazybaboon17/ZoomIn" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-switch" id="themeSwitch" type="button">INK</button>
+        <a class="nav-dl" href="download.html">Download</a>
       </div>
     </div>
-  </nav>
+  </header>
 
   <main class="wrap">
     <section class="hero">
-      <div>
-        <div class="eyebrow">
-          <span class="pulse-dot"></span>
-          <span>macOS · Cmd + Shift + K</span>
-        </div>
+      <div class="hero-meta">
+        <span>ZoomIn · macOS Reading Overlay</span>
+        <span>Shortcut: ⌘ + ⇧ + K</span>
+      </div>
 
-        <h1 class="hero-title">
-          <span class="word-mask"><span class="word-rise" style="--d:0.06s">Kindle</span></span>
-          <span class="word-mask"><span class="word-rise italic-glow" style="--d:0.14s">X-Ray,</span></span><br />
-          <span class="word-mask"><span class="word-rise" style="--d:0.22s">for</span></span>
-          <span class="word-mask"><span class="word-rise highlight-sweep" style="--d:0.30s">every</span></span>
-          <span class="word-mask"><span class="word-rise" style="--d:0.38s">word</span></span>
-          <span class="word-mask"><span class="word-rise italic-glow" style="--d:0.46s">anywhere.</span></span>
-        </h1>
+      <h1 class="manifesto">
+        <span class="line-clip"><span class="line-rise" style="--d:0.06s">Read <span class="italic">deeply,</span></span></span>
+        <span class="line-clip"><span class="line-rise" style="--d:0.16s">understand <span class="select-token">every</span> word</span></span>
+        <span class="line-clip"><span class="line-rise" style="--d:0.26s">in <span class="italic">place.</span></span></span>
+      </h1>
 
-        <p class="hero-sub">
-          Highlight any word in Safari, Chrome, or Preview PDFs and hit one shortcut for instant definitions, pronunciation, Wikipedia, 7-language translation, and context-aware AI X-Ray.
+      <div class="hero-bottom">
+        <p class="hero-copy">
+          Highlight a word in Safari, Chrome, or Preview PDFs and press one shortcut. ZoomIn spawns at your cursor with offline definitions, IPA, Wikipedia, translation, and context-aware <em>X-Ray</em>.
         </p>
 
-        <div class="hero-actions">
-          <a class="btn-primary" href="download.html">
-            <span>Download for macOS</span>
-            <span>→</span>
+        <div class="hero-cta-col">
+          <a class="cta-primary" href="download.html">
+            <span>Download ZoomIn for macOS</span>
+            <span class="arrow">→</span>
           </a>
-          <a class="btn-ghost" href="https://github.com/krazybaboon17/ZoomIn" target="_blank" rel="noopener">Source on GitHub</a>
+          <span class="cta-meta">v1.0.0 · Apple Silicon .dmg · 52 MB</span>
         </div>
       </div>
+    </section>
+  </main>
 
-      <div class="stage-card">
-        <div class="mock-article">
-          <div class="mock-article-bar">
-            <span>Safari · essay.pdf</span>
-            <span>Preview &amp; Browsers</span>
+  <div class="marquee-band" aria-hidden="true">
+    <div class="marquee-track">
+      <span class="marquee-item"><strong>01</strong> Offline Gzipped Dictionary</span>
+      <span class="marquee-item"><strong>02</strong> Context-Aware X-Ray</span>
+      <span class="marquee-item"><strong>03</strong> Safari · Chrome · Preview PDF</span>
+      <span class="marquee-item"><strong>04</strong> Wikipedia Summaries</span>
+      <span class="marquee-item"><strong>05</strong> 7-Language Translation</span>
+      <span class="marquee-item"><strong>06</strong> IPA Pronunciation</span>
+      <span class="marquee-item"><strong>07</strong> Dark &amp; Light Modes</span>
+      <span class="marquee-item"><strong>01</strong> Offline Gzipped Dictionary</span>
+      <span class="marquee-item"><strong>02</strong> Context-Aware X-Ray</span>
+      <span class="marquee-item"><strong>03</strong> Safari · Chrome · Preview PDF</span>
+      <span class="marquee-item"><strong>04</strong> Wikipedia Summaries</span>
+      <span class="marquee-item"><strong>05</strong> 7-Language Translation</span>
+      <span class="marquee-item"><strong>06</strong> IPA Pronunciation</span>
+      <span class="marquee-item"><strong>07</strong> Dark &amp; Light Modes</span>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="workbench" id="try">
+      <div class="wb-header">
+        <span class="wb-label">Interactive Specimen — Click any underlined word</span>
+        <span class="wb-hint">Or press <span class="kbd" id="kbdDemo">⌘</span> + <span class="kbd" id="kbdShift">⇧</span> + <span class="kbd" id="kbdK">K</span> · Drag popup to move</span>
+      </div>
+
+      <div class="stage">
+        <div class="specimen-pane">
+          <div class="specimen-source">
+            <span>Preview — notes_on_craft.pdf</span>
+            <span>Page 4</span>
           </div>
-          <span class="shortcut-pill">⌘ + ⇧ + K</span>
-          <p>
-            Most great tools emerge through <span class="selected-word">serendipity</span> — small experiments built out of curiosity that quietly turn into daily essentials.
+
+          <p class="specimen-text">
+            Great software rarely arrives fully formed. Like a <span class="lookup-word active" data-word="palimpsest">palimpsest</span>, each revision reveals the thinking underneath — small <span class="lookup-word" data-word="ephemeral">ephemeral</span> sketches refined until the interface achieves quiet <span class="lookup-word" data-word="verisimilitude">verisimilitude</span>.
           </p>
+
+          <div class="specimen-foot">
+            <span>Active word: <strong id="activeFootWord">palimpsest</strong></span>
+            <span>Click a word or switch tabs →</span>
+          </div>
         </div>
 
-        <div class="zoomin-demo" aria-label="Interactive ZoomIn preview">
-          <div class="zi-top">
-            <span class="zi-title" id="ziTitle">Definition</span>
-            <div class="zi-mini-btns">
-              <span class="zi-mini-btn">Settings</span>
-              <span class="zi-mini-btn">Copy</span>
-              <span class="zi-mini-btn">Close</span>
+        <div class="popup-pane" id="popupPane">
+          <div class="zi-win" id="ziWin">
+            <div class="zi-head">
+              <span class="zi-head-title" id="ziTitle">Definition</span>
+              <div class="zi-head-btns">
+                <button class="zi-chip" id="ziCopyBtn" type="button">Copy</button>
+                <button class="zi-chip" id="ziThemeBtn" type="button">Theme</button>
+              </div>
+            </div>
+
+            <div class="zi-tabs">
+              <button class="zi-tab active" data-tab="def" type="button">Def</button>
+              <button class="zi-tab" data-tab="wiki" type="button">Wiki</button>
+              <button class="zi-tab" data-tab="xray" type="button">X-Ray</button>
+              <button class="zi-tab" data-tab="recents" type="button">Recents</button>
+              <button class="zi-tab" data-tab="translate" type="button">Translate</button>
+            </div>
+
+            <div class="zi-body" id="ziBody"></div>
+
+            <div class="zi-foot">
+              <span id="ziFootLeft">Local Dict · 1/2</span>
+              <span id="ziFootRight">Drag me</span>
             </div>
           </div>
-
-          <div class="zi-tabs">
-            <button class="zi-tab active" data-tab="def" type="button">Def</button>
-            <button class="zi-tab" data-tab="wiki" type="button">Wiki</button>
-            <button class="zi-tab" data-tab="xray" type="button">X-Ray</button>
-            <button class="zi-tab" data-tab="recents" type="button">Recents</button>
-            <button class="zi-tab" data-tab="translate" type="button">Translate</button>
-          </div>
-
-          <div class="zi-content" id="ziContent"></div>
         </div>
       </div>
     </section>
 
-    <section class="features" id="features">
-      <div class="section-head">
-        <h2>Everything you need, <em>zero tab-switching</em>.</h2>
-        <span>OFFLINE + ONLINE · DARK &amp; LIGHT</span>
+    <section class="specs" id="specs">
+      <div class="specs-top">
+        <h2>Built for reading, <em>not</em> context switching.</h2>
+        <p>No browser extension required. ZoomIn runs globally across macOS, extracts context from the active document, and gets back out of your way.</p>
       </div>
 
-      <div class="grid">
-        <article class="f-card">
-          <div class="f-num">01 / DICTIONARY</div>
-          <h3>Offline speed, <em>online</em> depth</h3>
-          <p>Instant lookups from a bundled gzipped dictionary &amp; thesaurus, with automatic API &amp; IPA pronunciation fallbacks.</p>
-        </article>
+      <div class="row-list">
+        <div class="spec-row">
+          <span class="spec-num">01</span>
+          <div class="spec-name">Offline <em>Dictionary</em></div>
+          <p class="spec-desc">Ships with a bundled gzipped dictionary &amp; thesaurus plus automatic online Datamuse, dictionary API, and IPA pronunciation fallbacks.</p>
+          <span class="spec-tag">10 MB .GZ</span>
+        </div>
 
-        <article class="f-card">
-          <div class="f-num">02 / X-RAY</div>
-          <h3>Reads the <em>actual</em> page</h3>
-          <p>Pulls surrounding context from Chrome, Safari, or Preview PDFs so AI X-Ray explains how the word is used right there.</p>
-        </article>
+        <div class="spec-row">
+          <span class="spec-num">02</span>
+          <div class="spec-name">Page-Aware <em>X-Ray</em></div>
+          <p class="spec-desc">Reads your open Safari, Chrome, or Preview PDF document to explain how the highlighted word is actually being used in context.</p>
+          <span class="spec-tag">OSASCRIPT + PDF</span>
+        </div>
 
-        <article class="f-card">
-          <div class="f-num">03 / REFERENCE</div>
-          <h3>Wiki &amp; <em>7 languages</em></h3>
-          <p>Switch seamlessly to Wikipedia summaries or instant Google Translate with a saved default target language.</p>
-        </article>
+        <div class="spec-row">
+          <span class="spec-num">03</span>
+          <div class="spec-name">Wiki &amp; <em>Translate</em></div>
+          <p class="spec-desc">Instant 2-sentence Wikipedia summaries and 7-language translation (Spanish, French, German, Italian, Portuguese, Korean, Hindi).</p>
+          <span class="spec-tag">7 LANGUAGES</span>
+        </div>
 
-        <article class="f-card">
-          <div class="f-num">04 / WORKFLOW</div>
-          <h3>Built to stay <em>out of the way</em></h3>
-          <p>Spawns at your cursor, drags anywhere, remembers your last 15 lookups, and adapts cleanly between dark and light mode.</p>
-        </article>
+        <div class="spec-row">
+          <span class="spec-num">04</span>
+          <div class="spec-name">Monochrome <em>Overlay</em></div>
+          <p class="spec-desc">Always-on-top draggable window spawning at your cursor, with dark/light theme persistence and quick hover-recall for your last lookup.</p>
+          <span class="spec-tag">MACOS NATIVE</span>
+        </div>
       </div>
     </section>
 
-    <section class="bottom-cta">
-      <h2>Ready in one <em>shortcut</em>.</h2>
-      <a class="btn-primary" href="download.html">Download ZoomIn (.dmg) →</a>
+    <section class="closing">
+      <h2>Highlight. Press <em>⌘⇧K</em>. Keep reading.</h2>
+      <a class="cta-primary" href="download.html">
+        <span>Go to Download</span>
+        <span class="arrow">→</span>
+      </a>
     </section>
 
     <footer>
       <span>ZoomIn · Built for macOS</span>
-      <span><a href="download.html">Download</a> · <a href="https://github.com/krazybaboon17/ZoomIn" target="_blank" rel="noopener">GitHub</a></span>
+      <span><a href="download.html">Download (.dmg)</a> · <a href="https://github.com/krazybaboon17/ZoomIn" target="_blank" rel="noopener">GitHub</a></span>
     </footer>
   </main>
 
   <script>
-    const TAB_DATA = {
-      def: {
-        title: "Definition",
-        html: `<strong>SERENDIPITY</strong>
-               <div class="zi-ipa">/ˌsɛrənˈdɪpəti/</div>
-               <div>The occurrence of finding valuable or agreeable things not sought for.</div>`
+    const WORDS = {
+      palimpsest: {
+        ipa: "/ˈpælɪmpsɛst/",
+        defs: [
+          "A manuscript page from which earlier text has been scraped off so the surface can be reused, often leaving faint traces underneath.",
+          "Something reused or altered while still bearing visible traces of its earlier form."
+        ],
+        syns: "manuscript, parchment, artifact, trace",
+        wiki: "A palimpsest is a manuscript page, either from a scroll or a book, from which the text has been scraped or washed off in preparation for reuse.",
+        xray: "In this essay on software craft, *palimpsest* refers to iterative design—how earlier drafts and structural decisions leave visible marks on the finished product.",
+        trans: { Spanish: "palimpsesto", French: "palimpseste", German: "Palimpsest" }
       },
-      wiki: {
-        title: "Wikipedia",
-        html: `<div>Serendipity is an unplanned fortunate discovery, coined by Horace Walpole in 1754 from the Persian tale <em>The Three Princes of Serendip</em>.</div>`
+      ephemeral: {
+        ipa: "/ɪˈfɛmərəl/",
+        defs: [
+          "Lasting for a very short time; transitory or brief.",
+          "An organism or artifact with a short life cycle."
+        ],
+        syns: "transient, fleeting, brief, momentary",
+        wiki: "Ephemeral (from the Greek ephemeros, meaning lasting only one day) describes phenomena or objects that exist briefly.",
+        xray: "Here, *ephemeral* describes quick prototype sketches that exist temporarily before being refined into permanent UI.",
+        trans: { Spanish: "efímero", French: "éphémère", German: "vergänglich" }
       },
-      xray: {
-        title: "X-Ray",
-        html: `<div>In this passage, <strong>serendipity</strong> describes how small curiosity-driven prototypes accidentally evolve into indispensable everyday tools.</div>`
-      },
-      recents: {
-        title: "Recent Words",
-        html: `<div style="text-decoration:underline; line-height:1.7">- Serendipity<br/>- Ephemeral<br/>- Quixotic</div>`
-      },
-      translate: {
-        title: "Translation",
-        html: `<div class="zi-ipa">Target: Spanish</div><div style="font-size:15px"><strong>serendipia</strong></div>`
+      verisimilitude: {
+        ipa: "/ˌvɛrɪsɪˈmɪlɪtjuːd/",
+        defs: [
+          "The appearance of being true or real; believable fidelity to reality.",
+          "A quality of authentic realism in craft or storytelling."
+        ],
+        syns: "realism, authenticity, plausibility, fidelity",
+        wiki: "Verisimilitude is the likeness or resemblance to truth and reality in literature, art, or design.",
+        xray: "In context, *verisimilitude* captures the quiet, believable physicality that makes a macOS utility feel genuinely native rather than bolted-on.",
+        trans: { Spanish: "verosimilitud", French: "vraisemblance", German: "Wahrscheinlichkeit" }
       }
     };
 
-    const tabs = document.querySelectorAll(".zi-tab");
-    const ziTitle = document.getElementById("ziTitle");
-    const ziContent = document.getElementById("ziContent");
-    const tabOrder = ["def", "xray", "wiki", "translate", "recents"];
-    let autoIdx = 0;
-    let userPaused = false;
+    const state = {
+      word: "palimpsest",
+      tab: "def",
+      recents: ["palimpsest", "ephemeral", "verisimilitude"]
+    };
 
-    function setTab(key) {
-      tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === key));
-      ziTitle.textContent = TAB_DATA[key].title;
-      ziContent.innerHTML = TAB_DATA[key].html;
+    const ziWin = document.getElementById("ziWin");
+    const ziTitle = document.getElementById("ziTitle");
+    const ziBody = document.getElementById("ziBody");
+    const ziFootLeft = document.getElementById("ziFootLeft");
+    const ziCopyBtn = document.getElementById("ziCopyBtn");
+    const activeFootWord = document.getElementById("activeFootWord");
+    const wordEls = document.querySelectorAll(".lookup-word");
+    const tabEls = document.querySelectorAll(".zi-tab");
+
+    function renderPopup(flash = false) {
+      const entry = WORDS[state.word];
+      activeFootWord.textContent = state.word;
+      wordEls.forEach((el) => el.classList.toggle("active", el.dataset.word === state.word));
+      tabEls.forEach((t) => t.classList.toggle("active", t.dataset.tab === state.tab));
+
+      if (flash) {
+        ziWin.classList.remove("pop-flash");
+        void ziWin.offsetWidth;
+        ziWin.classList.add("pop-flash");
+      }
+
+      if (state.tab === "def") {
+        ziTitle.textContent = "Definition";
+        ziBody.innerHTML = `
+          <div class="zi-word">${state.word.toUpperCase()}</div>
+          <div class="zi-ipa">${entry.ipa}</div>
+          <div>${entry.defs[0]}</div>
+          <div class="zi-sub">SYNONYMS</div>
+          <div>${entry.syns}</div>
+        `;
+        ziFootLeft.textContent = "Local Dict · 1/2";
+      } else if (state.tab === "wiki") {
+        ziTitle.textContent = "Wikipedia";
+        ziBody.innerHTML = `<div>${entry.wiki}</div>`;
+        ziFootLeft.textContent = "Wikipedia API";
+      } else if (state.tab === "xray") {
+        ziTitle.textContent = "X-Ray";
+        const formatted = entry.xray.replace(/\*([^*]+)\*/g, "<strong>$1</strong>");
+        ziBody.innerHTML = `<div>${formatted}</div>`;
+        ziFootLeft.textContent = "Preview PDF Context";
+      } else if (state.tab === "recents") {
+        ziTitle.textContent = "Recent Words";
+        ziBody.innerHTML = state.recents
+          .map((w) => `<span class="zi-recent-item" data-w="${w}">- ${w[0].toUpperCase() + w.slice(1)}</span><br/>`)
+          .join("");
+        ziFootLeft.textContent = `${state.recents.length} / 15 saved`;
+        ziBody.querySelectorAll(".zi-recent-item").forEach((item) => {
+          item.onclick = () => {
+            state.word = item.dataset.w;
+            state.tab = "def";
+            renderPopup(true);
+          };
+        });
+      } else if (state.tab === "translate") {
+        ziTitle.textContent = "Translation";
+        ziBody.innerHTML = `
+          <div class="zi-ipa">Target: Spanish</div>
+          <div style="font-size:15px; font-weight:700; margin-bottom:10px;">${entry.trans.Spanish}</div>
+          <div class="zi-ipa">French: ${entry.trans.French} · German: ${entry.trans.German}</div>
+        `;
+        ziFootLeft.textContent = "7 languages";
+      }
     }
 
-    tabs.forEach((t) => {
-      t.addEventListener("click", () => {
-        userPaused = true;
-        setTab(t.dataset.tab);
+    function selectWord(w) {
+      state.word = w;
+      if (!state.recents.includes(w)) state.recents.push(w);
+      renderPopup(true);
+    }
+
+    wordEls.forEach((el) => {
+      el.addEventListener("click", () => selectWord(el.dataset.word));
+    });
+
+    tabEls.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.tab = tab.dataset.tab;
+        renderPopup(false);
       });
     });
 
-    setTab("def");
-    setInterval(() => {
-      if (userPaused) return;
-      autoIdx = (autoIdx + 1) % tabOrder.length;
-      setTab(tabOrder[autoIdx]);
-    }, 2800);
+    ziCopyBtn.addEventListener("click", () => {
+      ziCopyBtn.textContent = "Copied!";
+      setTimeout(() => { ziCopyBtn.textContent = "Copy"; }, 1000);
+    });
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry, idx) => {
+    // Theme Inverter (Paper <-> Ink)
+    const themeSwitch = document.getElementById("themeSwitch");
+    const ziThemeBtn = document.getElementById("ziThemeBtn");
+    function toggleTheme() {
+      document.body.classList.toggle("ink-mode");
+      themeSwitch.textContent = document.body.classList.contains("ink-mode") ? "PAPER" : "INK";
+    }
+    themeSwitch.addEventListener("click", toggleTheme);
+    ziThemeBtn.addEventListener("click", toggleTheme);
+
+    // Keyboard shortcut easter egg (Cmd/Ctrl + Shift + K)
+    const wordKeys = Object.keys(WORDS);
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        ["kbdDemo", "kbdShift", "kbdK"].forEach((id) => {
+          const el = document.getElementById(id);
+          el.classList.add("pressed");
+          setTimeout(() => el.classList.remove("pressed"), 220);
+        });
+        const nextIdx = (wordKeys.indexOf(state.word) + 1) % wordKeys.length;
+        selectWord(wordKeys[nextIdx]);
+      }
+    });
+
+    // Draggable popup inside stage
+    let dragOffset = null;
+    let currentX = 0, currentY = 0;
+    ziWin.addEventListener("mousedown", (e) => {
+      if (e.target.closest("button, .zi-body")) return;
+      ziWin.classList.add("dragging");
+      dragOffset = { x: e.clientX - currentX, y: e.clientY - currentY };
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragOffset) return;
+      currentX = Math.max(-40, Math.min(40, e.clientX - dragOffset.x));
+      currentY = Math.max(-24, Math.min(24, e.clientY - dragOffset.y));
+      ziWin.style.transform = `translate(${currentX}px, ${currentY}px)`;
+    });
+    window.addEventListener("mouseup", () => {
+      dragOffset = null;
+      ziWin.classList.remove("dragging");
+    });
+
+    // Scroll progress bar & row reveal
+    const scrollRule = document.getElementById("scrollRule");
+    window.addEventListener("scroll", () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = max > 0 ? window.scrollY / max : 0;
+      scrollRule.style.transform = `scaleX(${pct})`;
+    }, { passive: true });
+
+    const rowObs = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
         if (entry.isIntersecting) {
-          setTimeout(() => entry.target.classList.add("visible"), idx * 70);
-          observer.unobserve(entry.target);
+          setTimeout(() => entry.target.classList.add("in"), i * 65);
+          rowObs.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.15 });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".spec-row").forEach((r) => rowObs.observe(r));
 
-    document.querySelectorAll(".f-card").forEach((card) => observer.observe(card));
+    renderPopup(false);
   </script>
 </body>
 </html>
